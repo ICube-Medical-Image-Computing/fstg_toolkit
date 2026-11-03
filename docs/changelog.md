@@ -3,6 +3,18 @@
 All notable changes to fSTG Toolkit are documented here.
 
 
+## Unreleased
+
+### Bug Fixes
+
+- SPMiner region encoding: The region codes given to SPMiner are now built from the
+  regions of the graphs being mined, shared by all the graphs of a run, instead of a
+  hard-coded list that encoded the regions of any other dataset as `Unknown`.
+- SPMiner image: The SPMiner Docker image is now tagged with the package version, so
+  that it is rebuilt when the bundled service changes. The first run after an upgrade
+  rebuilds it; during development, remove it by hand (`docker rmi spminer:<version>`)
+  to pick up local changes.
+
 ## fSTG-Toolkit v1.3.0
 
 ### Breaking Changes
