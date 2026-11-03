@@ -23,6 +23,16 @@ All notable changes to fSTG Toolkit are documented here.
 - Output extension: `graph build`, `graph simulate pattern` and `graph simulate sequence`
   now add the `.zip` extension to their output when it is missing, as the help of
   `graph build` already stated.
+- Graph file paths: `load_spatio_temporal_graph` and `save_spatio_temporal_graph` now
+  accept a path given as a string, as their signature states.
+
+### Documentation
+
+- Example dataset: A synthetic dataset (control/patient groups, pre/post sessions), generated
+  by a script in `examples/synthetic_dataset/`, is described on a new page and used by the
+  tutorials, whose commands can now be chained from the raw inputs to the frequent patterns.
+- Tutorials: Fixed the code examples (metrics names, loading functions, frequent patterns
+  access, simulation API) and added the simulation tutorial to the table of contents.
 
 ## fSTG-Toolkit v1.3.0
 
