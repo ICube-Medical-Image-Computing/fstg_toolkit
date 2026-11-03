@@ -126,6 +126,24 @@ def __load_graph(filepath: Path) -> SpatioTemporalGraph:
     return loader.load_graph(areas, chosen)
 
 
+def __with_zip_suffix(filepath: Path) -> Path:
+    """Add the '.zip' extension to a path of archive, if it is missing.
+
+    Parameters
+    ----------
+    filepath : Path
+        The path of the archive to write.
+
+    Returns
+    -------
+    Path
+        The path ending with the '.zip' extension.
+    """
+    if filepath.suffix.lower() == '.zip':
+        return filepath
+    return filepath.with_name(f'{filepath.name}.zip')
+
+
 ## building and computing #####################################################
 
 
@@ -224,6 +242,7 @@ def build(areas_description_path: Path, correlation_matrices_path: Tuple[Path], 
 
     The CSV file for the description of areas and regions should have the columns: `Id_Area`, `Name_Area`, and `Name_Region`.
     """
+    output = __with_zip_suffix(output)
 
     # prepare the data saver
     saver = DataSaver()
@@ -643,7 +662,8 @@ GRAPH_SEQUENCE_DESCRIPTION = GraphSequenceDescription()
 @graph.group()
 @click.option('-o', '--output_path', type=click.Path(writable=True, path_type=Path),
               default="output", show_default="a file named 'output' in the current directory",
-              help="Path where to write the simulated output.")
+              help="Path where to write the simulated output. The extension is added if missing: "
+                   "'.zip' for patterns and sequences, '.npz' for correlations.")
 @click.pass_context
 def simulate(ctx: click.core.Context, output_path: Path):
     """Simulate a spatio-temporal graph."""
@@ -682,7 +702,7 @@ def pattern(ctx: click.core.Context, networks: List[List[Tuple[Tuple[int, int], 
     pat = generate_pattern(networks_list=networks,
                            spatial_edges=spatial_edges,
                            temporal_edges=temporal_edges)
-    save_spatio_temporal_graph(pat, ctx.obj)
+    save_spatio_temporal_graph(pat, __with_zip_suffix(ctx.obj))
 
 
 @simulate.command()
@@ -700,7 +720,7 @@ def sequence(ctx: click.core.Context, patterns: Tuple[Path], sequence_descriptio
                       for i, filepath in enumerate(patterns)}
     simulator = SpatioTemporalGraphSimulator(**pattern_graphs)
     graph = simulator.simulate(*sequence_description)
-    save_spatio_temporal_graph(graph, ctx.obj)
+    save_spatio_temporal_graph(graph, __with_zip_suffix(ctx.obj))
 
 
 @simulate.command()

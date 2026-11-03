@@ -20,6 +20,9 @@ All notable changes to fSTG Toolkit are documented here.
   output file instead of `simulated`, so that several simulated files are built into as
   many graphs; `graph build` kept only the last one. `graph build` now warns when a
   sequence replaces another one with the same name.
+- Output extension: `graph build`, `graph simulate pattern` and `graph simulate sequence`
+  now add the `.zip` extension to their output when it is missing, as the help of
+  `graph build` already stated.
 
 ## fSTG-Toolkit v1.3.0
 

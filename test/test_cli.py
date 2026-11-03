@@ -303,6 +303,29 @@ class CliTestCase(unittest.TestCase):
         # rich may style the message, depending on the terminal the tests run in
         self.assertIn("sequence 'subject1'", unstyle(result.stderr))
 
+    def test_build_adds_the_zip_extension(self):
+        """The '.zip' extension is added to the output archive when it is missing."""
+        result = self.runner.invoke(cli, ['graph', 'build', '-o', str(self.work_dir / 'out'),
+                                          str(self.areas_path), str(self.matrices_path)])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue((self.work_dir / 'out.zip').is_file())
+        self.assertFalse((self.work_dir / 'out').exists())
+
+    def test_simulate_adds_the_zip_extension(self):
+        """Simulated patterns and sequences are written to '.zip' archives, keeping an existing one."""
+        pattern = self.work_dir / 'pattern'
+        result = self.runner.invoke(cli, ['graph', 'simulate', '-o', str(pattern), 'pattern',
+                                          '1:3,1,0.8 4:6,2,0.5', '1,2,0.5'])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue((self.work_dir / 'pattern.zip').is_file())
+
+        sequence = self.work_dir / 'sequence.ZIP'
+        result = self.runner.invoke(cli, ['graph', 'simulate', '-o', str(sequence), 'sequence',
+                                          str(self.work_dir / 'pattern.zip'), 'p1 2'])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue(sequence.is_file())
+        self.assertFalse((self.work_dir / 'sequence.ZIP.zip').exists())
+
     def test_simulate_pattern_writes_a_loadable_pattern(self):
         """A pattern description is turned into an archive holding one graph."""
         output = self.work_dir / 'pattern.zip'

@@ -81,24 +81,30 @@ The `graph simulate pattern` command accepts the same description in a compact s
 # One network (areas 1–3, region 0, strength 0.8)
 python -m fstg_toolkit graph simulate pattern "1:3,0,0.8"
 
-# Two time steps with spatial and temporal edges
-python -m fstg_toolkit graph simulate pattern "1:3,0,0.8/1:3,1,0.7" "0,1,0.6" "0,1"
+# Two networks over two time steps, with spatial and temporal edges
+python -m fstg_toolkit graph simulate pattern "1:3,1,0.8 4:6,2,0.7/1:3,1,0.8 4:6,2,0.7" "1,2,0.6 3,4,0.6" "1,3 2,4"
 ```
 
-The CLI command writes the generated graph to a file (default: `output`). Use `-o` to set a
-custom output path:
+Networks are numbered from 1, in the order of the description and across time instants:
+here, networks 1 and 2 are at the first instant and networks 3 and 4 at the second one.
+
+The CLI command writes the generated graph to an archive (default: `output.zip`). Use `-o` to
+set a custom output path; the `.zip` extension is added if missing:
 
 ```shell
-python -m fstg_toolkit graph simulate -o my_pattern pattern "1:3,0,0.8"
+python -m fstg_toolkit graph simulate -o my_pattern pattern "1:3,0,0.8"  # writes my_pattern.zip
 ```
 
 ### Generating a Sequence via the CLI
 
 ```shell
-# Simulate a graph from two patterns: p1 p2 are pattern file paths,
-# the sequence is: 5 steady states, pattern1, 3 steady states, pattern2
-python -m fstg_toolkit graph simulate sequence pattern1 pattern2 "5 p1 3 p2"
+# Simulate a graph from two patterns: p1 and p2 refer to the pattern files in the order
+# they are given; the sequence is: pattern1, 5 steady states, pattern2, 3 steady states
+python -m fstg_toolkit graph simulate -o my_sequence sequence pattern1.zip pattern2.zip "p1 5 p2 3"
 ```
+
+The sequence must start with a pattern: steady states repeat the last instant of the
+preceding pattern.
 
 ## Next Steps
 
