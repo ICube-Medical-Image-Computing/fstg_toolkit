@@ -283,6 +283,15 @@ class DataSaverTestCase(unittest.TestCase):
         import shutil
         shutil.rmtree(self.temp_dir)
     
+    def test_save_and_load_with_string_path(self):
+        """Test save and load accept a path given as a string."""
+        save_path = str(Path(self.temp_dir) / 'graph_test.zip')
+
+        save_spatio_temporal_graph(self.st_graph, save_path)
+        loaded_graph = load_spatio_temporal_graph(save_path)
+
+        self.assertEqual(len(loaded_graph.nodes), len(self.st_graph.nodes))
+
     def test_save_and_load_roundtrip(self):
         """Test save and load roundtrip."""
         save_path = Path(self.temp_dir) / 'test_save.zip'

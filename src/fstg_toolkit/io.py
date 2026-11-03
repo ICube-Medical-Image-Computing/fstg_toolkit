@@ -1279,7 +1279,7 @@ def load_spatio_temporal_graph(filepath: Path | str) -> SpatioTemporalGraph:
         If no graph is found in the zip file.
     """
     logger.debug(f"Loading STG from '{filepath}'.")
-    loader = DataLoader(filepath)
+    loader = DataLoader(Path(filepath))
     filenames = loader.lazy_load_graphs()
 
     if len(filenames) > 0:
@@ -1331,7 +1331,7 @@ def save_spatio_temporal_graph(graph: SpatioTemporalGraph, filepath: Path | str)
     saver = DataSaver()
     saver.add_areas(graph.areas)
     saver.add_graphs({'graph.json': graph})
-    _, gen = saver.save(filepath)
+    _, gen = saver.save(Path(filepath))
     list(gen)
 
 
