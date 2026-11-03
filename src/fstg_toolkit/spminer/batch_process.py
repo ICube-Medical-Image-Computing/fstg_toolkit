@@ -57,31 +57,32 @@ OUTPUT_FOLDER = 'results_batch'
 PREPROCESSED_FOLDER = 'data_preprocessed_batch'
 NODE_ANCHORED = True
 
-REGION_ENCODING = {
-    'Prefrontal cortex': 1,
-    'Retrosplenial': 2,
-    'Insula': 3,
-    'Thalamus': 4,
-    'Hippocampe': 5,
-    'hippocampal formation': 6,
-    'Cortical subplate': 7,
-    'Sensory cortex': 8,
-    'Olfactory area': 9,
-    'Striatum': 10,
-    'Pallidum': 11,
-    'Hypothalamus': 12,
-    'Midbrain': 13,
-    'Unknown': 14
-}
-
 TEMPORAL_EDGE_ENCODING = {
     'PP': 0, 'PO': 1, 'EQ': 2, 'DC': 3, 'PPi': 4
 }
 
 SPATIAL_EDGE_TYPE = 5
 
+UNKNOWN_REGION = 'Unknown'
 
-def preprocess_graph_temporal(input_json, output_pkl):
+
+def build_region_encoding(json_files):
+    """Build the region encoding shared by all the graphs of a run.
+
+    Codes start at 1 and follow the sorted order of the region names, so that
+    the encoding does not depend on the order of the files.
+    """
+    regions = set()
+    for json_file in json_files:
+        with open(json_file, 'r') as f:
+            data = json.load(f)
+        for node in data['nodes']:
+            regions.add(node.get('region', UNKNOWN_REGION))
+
+    return {region: code for code, region in enumerate(sorted(regions), 1)}
+
+
+def preprocess_graph_temporal(input_json, output_pkl, region_encoding):
     with open(input_json, 'r') as f:
         data = json.load(f)
     
@@ -89,8 +90,8 @@ def preprocess_graph_temporal(input_json, output_pkl):
     
     for node in data['nodes']:
         node_id = node['id']
-        region = node.get('region', 'Unknown')
-        region_code = REGION_ENCODING.get(region, 14)
+        region = node.get('region', UNKNOWN_REGION)
+        region_code = region_encoding[region]
         G.add_node(node_id, node_feature=region_code)
     
     temporal_count = 0
@@ -109,7 +110,7 @@ def preprocess_graph_temporal(input_json, output_pkl):
     
     return G, temporal_count
 
-def preprocess_graph_spatial(input_json, output_pkl):
+def preprocess_graph_spatial(input_json, output_pkl, region_encoding):
     with open(input_json, 'r') as f:
         data = json.load(f)
     
@@ -121,8 +122,8 @@ def preprocess_graph_spatial(input_json, output_pkl):
     for node in data['nodes']:
         old_id = node['id']
         new_id = id_mapping[old_id]
-        region = node.get('region', 'Unknown')
-        region_code = REGION_ENCODING.get(region, 14)
+        region = node.get('region', UNKNOWN_REGION)
+        region_code = region_encoding[region]
         G.add_node(new_id, node_feature=region_code, original_id=old_id, region=region)
     
     spatial_count = 0
@@ -142,7 +143,7 @@ def preprocess_graph_spatial(input_json, output_pkl):
     
     return G, spatial_count
 
-def preprocess_graph_spatiotemporal(input_json, output_pkl):
+def preprocess_graph_spatiotemporal(input_json, output_pkl, region_encoding):
     with open(input_json, 'r') as f:
         data = json.load(f)
     
@@ -150,8 +151,8 @@ def preprocess_graph_spatiotemporal(input_json, output_pkl):
     
     for node in data['nodes']:
         node_id = node['id']
-        region = node.get('region', 'Unknown')
-        region_code = REGION_ENCODING.get(region, 14)
+        region = node.get('region', UNKNOWN_REGION)
+        region_code = region_encoding[region]
         G.add_node(node_id, node_feature=region_code)
     
     temporal_count = 0
@@ -181,17 +182,17 @@ def preprocess_graph_spatiotemporal(input_json, output_pkl):
     
     return G, temporal_count, spatial_count
 
-def preprocess_graph(input_json, output_pkl, mode):
+def preprocess_graph(input_json, output_pkl, mode, region_encoding):
     print(f'  [1/3] Preprocessing {input_json.name} (mode: {mode})...')
     
     if mode == 't':
-        G, edge_count = preprocess_graph_temporal(input_json, output_pkl)
+        G, edge_count = preprocess_graph_temporal(input_json, output_pkl, region_encoding)
         print(f'         Saved: {G.number_of_nodes()} nodes, {edge_count} temporal edges')
     elif mode == 's':
-        G, edge_count = preprocess_graph_spatial(input_json, output_pkl)
+        G, edge_count = preprocess_graph_spatial(input_json, output_pkl, region_encoding)
         print(f'         Saved: {G.number_of_nodes()} nodes, {edge_count} spatial edges')
     elif mode == 'st':
-        G, temporal_count, spatial_count = preprocess_graph_spatiotemporal(input_json, output_pkl)
+        G, temporal_count, spatial_count = preprocess_graph_spatiotemporal(input_json, output_pkl, region_encoding)
         print(f'         Saved: {G.number_of_nodes()} nodes, {temporal_count} temporal + {spatial_count} spatial edges')
     
     return G
@@ -224,7 +225,7 @@ def run_spminer(pkl_path, json_path, output_dir, mode, node_anchored=True):
     print(f'\n        SPMiner completed successfully')
     return True
 
-def process_single_graph(json_file, relative_path, mode):
+def process_single_graph(json_file, relative_path, mode, region_encoding):
     print(f'\n{"="*70}')
     print(f'Processing: {relative_path.stem} (mode: {mode})')
     print(f'{"="*70}')
@@ -232,7 +233,7 @@ def process_single_graph(json_file, relative_path, mode):
     try:
         pkl_path = Path(PREPROCESSED_FOLDER) / relative_path.with_name(f'{relative_path.stem}_{mode}.pkl')
         pkl_path.parent.mkdir(parents=True, exist_ok=True)
-        _ = preprocess_graph(json_file, pkl_path, mode)
+        _ = preprocess_graph(json_file, pkl_path, mode, region_encoding)
 
         graph_output_dir = Path(OUTPUT_FOLDER) / relative_path.with_suffix('')
         graph_output_dir.mkdir(parents=True, exist_ok=True)
@@ -305,6 +306,11 @@ def main():
     print(f'\n Found {len(json_files)} JSON files:')
     for f in json_files:
         print(f'  - {f.name}')
+
+    region_encoding = build_region_encoding(json_files)
+    print(f'\n Region encoding ({len(region_encoding)} regions):')
+    for region, code in region_encoding.items():
+        print(f'  {code}: {region}')
     
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
     os.makedirs(PREPROCESSED_FOLDER, exist_ok=True)
@@ -318,7 +324,7 @@ def main():
         for mode in modes:
             task_num += 1
             print(f'\n[{task_num}/{total_tasks}] ', end='')
-            process_single_graph(json_file, relative_path, mode)
+            process_single_graph(json_file, relative_path, mode, region_encoding)
     
     print(f'\n{"="*70}')
     print(' ALL GRAPHS PROCESSED')
