@@ -3,7 +3,7 @@
 All notable changes to fSTG Toolkit are documented here.
 
 
-## Unreleased
+## fSTG-Toolkit v1.4.0
 
 ### Bug Fixes
 
