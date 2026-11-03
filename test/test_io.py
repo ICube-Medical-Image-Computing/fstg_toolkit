@@ -1049,3 +1049,56 @@ class GraphsDatasetFrequentPatternsTestCase(unittest.TestCase):
         """Test that a non-existent mode returns empty dict."""
         patterns = self.dataset.get_all_frequent_patterns('st')
         self.assertEqual(len(patterns), 0)
+
+
+class GraphsDatasetMatricesTestCase(unittest.TestCase):
+    """Test the pairing of graphs and matrices in GraphsDataset."""
+
+    def setUp(self):
+        """Set up a dataset whose graphs and matrices are saved in different orders."""
+        self.temp_dir = tempfile.mkdtemp()
+        self.zip_path = Path(self.temp_dir) / 'dataset.zip'
+
+        areas = pd.DataFrame({'Id_Area': [1], 'Name_Area': ['A1'], 'Name_Region': ['R1']})
+        areas.set_index('Id_Area', inplace=True)
+
+        graph = SpatioTemporalGraph()
+        graph.add_node(1, t=0, areas={1}, region='R1', internal_strength=1)
+
+        self.names = names = ['ctrl_S1', 'ctrl_S2', 'exp_S3']
+        saver = DataSaver()
+        saver.add_areas(areas)
+        saver.add_graphs({name: graph for name in reversed(names)})
+        saver.add_matrices({name: np.full((1, 1, 1), i) for i, name in enumerate(names)})
+        _, steps = saver.save(self.zip_path)
+        list(steps)
+
+        self.dataset = GraphsDataset.from_filepath(self.zip_path)
+
+    def tearDown(self):
+        """Clean up temporary files."""
+        import shutil
+        shutil.rmtree(self.temp_dir)
+
+    def test_matrices_paired_by_name(self):
+        """Test that each graph is paired with the matrix of the same name."""
+        for ids, graph_filename in self.dataset.subjects['Graph'].items():
+            expected = self.names.index(graph_filename.removesuffix('.json'))
+            self.assertEqual(self.dataset.get_matrix(ids)[0, 0, 0], expected)
+
+    def test_no_matrices_column_when_unpaired(self):
+        """Test that no matrix is associated when a graph has no matrix of the same name."""
+        areas = pd.DataFrame({'Id_Area': [1], 'Name_Area': ['A1'], 'Name_Region': ['R1']})
+        areas.set_index('Id_Area', inplace=True)
+        graph = SpatioTemporalGraph()
+        graph.add_node(1, t=0, areas={1}, region='R1', internal_strength=1)
+
+        zip_path = Path(self.temp_dir) / 'unpaired.zip'
+        saver = DataSaver()
+        saver.add_areas(areas)
+        saver.add_graphs({'ctrl_S1': graph, 'ctrl_S2': graph})
+        saver.add_matrices({'ctrl_S1': np.zeros((1, 1, 1)), 'other': np.zeros((1, 1, 1))})
+        _, steps = saver.save(zip_path)
+        list(steps)
+
+        self.assertFalse(GraphsDataset.from_filepath(zip_path).has_matrices())

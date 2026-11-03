@@ -1714,8 +1714,10 @@ class GraphsDataset:
         columns = [f'Factor{i+1}' for i in range(n)] + ['Subject', 'Graph']
         subjects = pd.DataFrame(data, columns=columns).set_index(columns[:n+1])
 
-        if len(matrices_filenames) == len(graphs_filenames):
-            subjects['Matrix'] = matrices_filenames
+        # pair matrices with graphs by name, as files are not stored in the same order
+        matrices_by_name = {filename.removesuffix('.npy'): filename for filename in matrices_filenames}
+        if all(name in matrices_by_name for name in filenames_without_ext):
+            subjects['Matrix'] = [matrices_by_name[name] for name in filenames_without_ext]
 
         return GraphsDataset(loader=loader,
                              areas_desc=areas_desc,
