@@ -25,7 +25,7 @@ The areas/regions definition file is a CSV with at least three columns:
 | 3       | Area3     | Region2     |
 | 4       | Area4     | Region3     |
 
-```csv
+```text
 Id_Area,Name_Area,Name_Region
 1,Area1,Region1
 2,Area2,Region1

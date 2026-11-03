@@ -1,0 +1,19 @@
+Id_Area,Name_Area,Name_Region
+1,VIS_1,Visual
+2,VIS_2,Visual
+3,VIS_3,Visual
+4,VIS_4,Visual
+5,SMN_1,Somatomotor
+6,SMN_2,Somatomotor
+7,SMN_3,Somatomotor
+8,SMN_4,Somatomotor
+9,DMN_1,Default mode
+10,DMN_2,Default mode
+11,DMN_3,Default mode
+12,DMN_4,Default mode
+13,DMN_5,Default mode
+14,FPN_1,Frontoparietal
+15,FPN_2,Frontoparietal
+16,FPN_3,Frontoparietal
+17,FPN_4,Frontoparietal
+18,FPN_5,Frontoparietal

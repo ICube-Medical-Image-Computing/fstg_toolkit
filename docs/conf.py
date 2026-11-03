@@ -41,6 +41,7 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 # -- MyST configuration --------------------------------------------------------
 
 myst_enable_extensions = ['colon_fence']
+myst_heading_anchors = 3
 
 # -- autodoc configuration -----------------------------------------------------
 

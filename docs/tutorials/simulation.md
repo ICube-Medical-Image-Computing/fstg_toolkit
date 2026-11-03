@@ -1,112 +1,141 @@
 # Simulating Graphs and Matrices
 
-fSTG Toolkit provides two simulators for generating synthetic data, useful for testing,
-benchmarking, and validating analysis pipelines.
+fSTG Toolkit provides simulators for generating synthetic data, useful for testing,
+benchmarking, and validating analysis pipelines. A simulation goes through three steps:
 
-## CorrelationMatrixSequenceSimulator
+1. **patterns** — small spatio-temporal graphs describing a connectivity change;
+2. **sequences** — spatio-temporal graphs chaining patterns and steady states;
+3. **correlations** — correlation matrices consistent with a spatio-temporal graph, from
+   which graphs can be built back as from real data.
 
-Given an existing spatio-temporal graph, this simulator regenerates the underlying correlation
-matrix sequence that is consistent with the graph's connectivity structure.
+The [example dataset](example_dataset.md) is generated with these steps; this tutorial uses
+its patterns as examples. The commands are run from the `synthetic_dataset/` directory.
 
-```python
-from fstg_toolkit import load_spatio_temporal_graph, CorrelationMatrixSequenceSimulator
-import numpy as np
-
-# Load an existing graph
-graph = load_spatio_temporal_graph('my_graphs.zip', 'subject1')
-
-# Create the simulator
-simulator = CorrelationMatrixSequenceSimulator(graph, threshold=0.4)
-
-# Simulate
-matrices = simulator.simulate()  # shape: (T, N, N)
-print(f"Simulated {matrices.shape[0]} correlation matrices of size {matrices.shape[1]}x{matrices.shape[2]}")
-
-# Save for reuse
-np.savez_compressed('simulated.npz', simulated=matrices)
-```
+## Generating Patterns
 
 ### Via the CLI
 
+The `graph simulate pattern` command describes a pattern with three strings:
+
+1. the **networks** at each time instant, separated by `/`: each network is written
+   `first:last,region,strength`, for the areas `first` to `last` in region `region`, with
+   an internal correlation `strength`;
+2. the **spatial edges** between networks, written `source,target,correlation`;
+3. the **temporal edges** between networks of consecutive instants, written
+   `source,target`; a range `first-last` on one side writes a split (`3,8-9`) or a merge
+   (`8-9,14`).
+
+Networks are numbered from 1, in the order of the description and across time instants.
+
+The resting state of the example dataset is a single instant with 5 networks, two of them
+being anti-correlated:
+
 ```shell
-python -m fstg_toolkit graph simulate -o control_S01 correlations my_graph.zip -t 0.4
+python -m fstg_toolkit graph simulate -o patterns/baseline pattern \
+  "1:4,1,0.7 5:8,2,0.7 9:13,3,0.75 14:16,4,0.65 17:18,4,0.65" "1,2,0.6 3,4,-0.55"
 ```
 
-The matrices are written to `control_S01.npz`, under the name `control_S01`: this is the
-name that `graph build` gives to the graph built from them. Simulating each subject into its
-own file therefore yields one graph per subject:
+The default mode split is a 3-instant pattern: the default mode network (network 3, areas
+9–13) splits into networks 8 and 9 at the second instant, which merge back into network 14
+at the third one:
 
 ```shell
-python -m fstg_toolkit graph build -o my_dataset.zip areas.csv control_S01.npz patient_S02.npz
+B="1:4,1,0.7 5:8,2,0.7 9:13,3,0.75 14:16,4,0.65 17:18,4,0.65"
+python -m fstg_toolkit graph simulate -o patterns/dmn_split pattern \
+  "$B/1:4,1,0.7 5:8,2,0.7 9:10,3,0.8 11:13,3,0.8 14:16,4,0.65 17:18,4,0.65/$B" \
+  "1,2,0.6 3,4,-0.55 6,7,0.6 8,10,-0.55 12,13,0.6 14,15,-0.55" \
+  "1,6 2,7 3,8-9 4,10 5,11 6,12 7,13 8-9,14 10,15 11,16"
 ```
 
-## SpatioTemporalGraphSimulator
+The pattern is written to an archive (default: `output.zip`); the `.zip` extension is
+added to the `-o` path if missing.
 
-Generates a full spatio-temporal graph from a sequence of pattern graphs. Useful for constructing
-controlled synthetic datasets with known connectivity transitions.
+The temporal edges are only a guide: when graphs are built from the simulated matrices,
+transitions are computed from the areas of the networks. Transitions that cannot be
+written in the description, such as PO, then appear on their own, as in the
+frontoparietal reconfiguration of the example dataset.
 
-```python
-from fstg_toolkit import SpatioTemporalGraphSimulator, load_spatio_temporal_graph
+### Via the API
 
-# Load pattern graphs
-pattern1 = load_spatio_temporal_graph('pattern1.zip')
-pattern2 = load_spatio_temporal_graph('pattern2.zip')
-
-# Assemble a simulator with named patterns
-simulator = SpatioTemporalGraphSimulator(p1=pattern1, p2=pattern2)
-
-# Simulate: 3 steady states, then pattern p1, then 2 steady states, then pattern p2
-graph = simulator.simulate(3, 'p1', 2, 'p2')
-```
-
-## Generating Pattern Graphs
-
-The `generate_pattern` function creates a single-step spatio-temporal graph pattern from a
-programmatic description:
+The `generate_pattern` function takes the same description as Python lists: area ranges,
+region and strength of each network per instant, spatial edges, and temporal edges with
+their kind (`'eq'`, `'split'`, `'merge'`, or any other string for PO):
 
 ```python
 from fstg_toolkit import generate_pattern
 
-# One network: areas 1 to 3, region 0, internal strength 0.8
-networks = [[(  (1, 3), 0, 0.8  )]]
-
-pattern = generate_pattern(networks_list=networks)
+baseline = generate_pattern(
+    networks_list=[[((1, 4), 1, 0.7), ((5, 8), 2, 0.7), ((9, 13), 3, 0.75),
+                    ((14, 16), 4, 0.65), ((17, 18), 4, 0.65)]],
+    spatial_edges=[(1, 2, 0.6), (3, 4, -0.55)],
+    temporal_edges=[])
 ```
+
+## Generating Sequences
 
 ### Via the CLI
 
-The `graph simulate pattern` command accepts the same description in a compact string format:
+The `graph simulate sequence` command chains patterns: `p1`, `p2`, … refer to the pattern
+files in the order they are given, and an integer repeats the last instant of the preceding
+pattern as steady states. The sequence must start with a pattern.
 
 ```shell
-# One network (areas 1–3, region 0, strength 0.8)
-python -m fstg_toolkit graph simulate pattern "1:3,0,0.8"
-
-# Two networks over two time steps, with spatial and temporal edges
-python -m fstg_toolkit graph simulate pattern "1:3,1,0.8 4:6,2,0.7/1:3,1,0.8 4:6,2,0.7" "1,2,0.6 3,4,0.6" "1,3 2,4"
+# resting state, 5 steady states, default mode split, 4 steady states, ...
+python -m fstg_toolkit graph simulate -o sequences/patient_pre_S04 sequence \
+  patterns/baseline.zip patterns/dmn_split.zip patterns/fpn_reconf.zip patterns/vis_dmn_coupling.zip \
+  "p1 5 p2 4 p2 6 p4 5 p2 4 p2 5 p4 6 p2 3"
 ```
 
-Networks are numbered from 1, in the order of the description and across time instants:
-here, networks 1 and 2 are at the first instant and networks 3 and 4 at the second one.
+### Via the API
 
-The CLI command writes the generated graph to an archive (default: `output.zip`). Use `-o` to
-set a custom output path; the `.zip` extension is added if missing:
+`SpatioTemporalGraphSimulator` takes the patterns as named arguments, and `simulate` the
+sequence as separate arguments:
+
+```python
+from fstg_toolkit import SpatioTemporalGraphSimulator, load_spatio_temporal_graph
+
+simulator = SpatioTemporalGraphSimulator(
+    p1=load_spatio_temporal_graph('patterns/baseline.zip'),
+    p2=load_spatio_temporal_graph('patterns/dmn_split.zip'))
+
+# resting state, 5 steady states, default mode split, 3 steady states
+graph = simulator.simulate('p1', 5, 'p2', 3)
+```
+
+## Simulating Correlation Matrices
+
+### Via the CLI
 
 ```shell
-python -m fstg_toolkit graph simulate -o my_pattern pattern "1:3,0,0.8"  # writes my_pattern.zip
+python -m fstg_toolkit graph simulate -o matrices/patient_pre_S04 correlations -t 0.4 sequences/patient_pre_S04.zip
 ```
 
-### Generating a Sequence via the CLI
+The matrices are written to `matrices/patient_pre_S04.npz`, under the name
+`patient_pre_S04`: this is the name that `graph build` gives to the graph built from them.
+Simulating each subject into its own file therefore yields one graph per subject:
 
 ```shell
-# Simulate a graph from two patterns: p1 and p2 refer to the pattern files in the order
-# they are given; the sequence is: pattern1, 5 steady states, pattern2, 3 steady states
-python -m fstg_toolkit graph simulate -o my_sequence sequence pattern1.zip pattern2.zip "p1 5 p2 3"
+python -m fstg_toolkit graph build -o synthetic_dataset areas.csv matrices/*.npz
 ```
 
-The sequence must start with a pattern: steady states repeat the last instant of the
-preceding pattern.
+### Via the API
+
+`CorrelationMatrixSequenceSimulator` generates a correlation matrix sequence consistent
+with the connectivity of a spatio-temporal graph:
+
+```python
+import numpy as np
+from fstg_toolkit import CorrelationMatrixSequenceSimulator, load_spatio_temporal_graph
+
+graph = load_spatio_temporal_graph('sequences/patient_pre_S04.zip')
+matrices = CorrelationMatrixSequenceSimulator(graph, threshold=0.4).simulate()
+print(matrices.shape)  # (60, 18, 18)
+
+np.savez_compressed('patient_pre_S04.npz', patient_pre_S04=matrices)
+```
 
 ## Next Steps
 
+- [Example Dataset](example_dataset.md)
 - [Building Graphs](building_graphs.md)
 - [API Reference: simulation](../api/simulation.rst)

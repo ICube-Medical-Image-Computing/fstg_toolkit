@@ -3,6 +3,8 @@
 The fSTG Toolkit dashboard provides an interactive web interface for exploring spatio-temporal
 graphs, metrics, raw correlation matrices, and frequent patterns.
 
+The dataset used as an example on this page is a real dataset of murine data.
+
 ## Prerequisites
 
 Install the `[dashboard]` extra:
@@ -138,8 +140,8 @@ The **Metrics** tab provides interactive charts of the computed graph metrics.
 
 Switch between **Local** and **Global** in the first dropdown:
 
-- **Local** — per-node spatial metrics (e.g., efficiency, clustering) plotted as time
-  series across subjects. Select a metric and use the factor dropdowns to compare groups.
+- **Local** — spatial metrics of each time point (e.g., efficiency, clustering) plotted as
+  time series across subjects. Select a metric and use the factor dropdowns to compare groups.
   Each factor level is shown as a coloured band (mean ± standard deviation).
 
   ![Dashboard — Metrics tab (local)](../_static/images/illustration_dashboard_metrics-local.png)
@@ -153,8 +155,8 @@ Switch between **Local** and **Global** in the first dropdown:
 
 The **Frequent Patterns** tab is available after running frequent subgraph pattern mining.
 It shows how discovered patterns distribute across brain regions and RC5 temporal
-transitions, broken down by factor level. Use the **Equivalence class** and
-**Temporal dynamics** dropdowns to navigate between pattern families.
+transitions, broken down by factor level. Use the **Equivalence class** dropdown to choose
+how patterns are grouped, and the figure dropdown to switch between figures.
 
 ![Dashboard — Frequent Patterns tab](../_static/images/illustration_dashboard_frequent.png)
 
