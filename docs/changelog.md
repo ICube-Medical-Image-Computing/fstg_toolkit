@@ -16,6 +16,10 @@ All notable changes to fSTG Toolkit are documented here.
   to pick up local changes.
 - Dashboard matrices: Each subject's graph is now paired with the matrix of the same
   name, instead of by position in the archive, which showed another subject's matrices.
+- Simulated correlations: `graph simulate correlations` now names the sequence after its
+  output file instead of `simulated`, so that several simulated files are built into as
+  many graphs; `graph build` kept only the last one. `graph build` now warns when a
+  sequence replaces another one with the same name.
 
 ## fSTG-Toolkit v1.3.0
 

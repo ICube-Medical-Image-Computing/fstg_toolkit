@@ -29,7 +29,15 @@ np.savez_compressed('simulated.npz', simulated=matrices)
 ### Via the CLI
 
 ```shell
-python -m fstg_toolkit graph simulate correlations my_graph.zip -t 0.4
+python -m fstg_toolkit graph simulate -o control_S01 correlations my_graph.zip -t 0.4
+```
+
+The matrices are written to `control_S01.npz`, under the name `control_S01`: this is the
+name that `graph build` gives to the graph built from them. Simulating each subject into its
+own file therefore yields one graph per subject:
+
+```shell
+python -m fstg_toolkit graph build -o my_dataset.zip areas.csv control_S01.npz patient_S02.npz
 ```
 
 ## SpatioTemporalGraphSimulator

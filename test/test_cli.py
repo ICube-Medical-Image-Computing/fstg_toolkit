@@ -41,7 +41,7 @@ from unittest import mock
 
 import matplotlib
 import numpy as np
-from click import exceptions as click_exceptions
+from click import exceptions as click_exceptions, unstyle
 from click.testing import CliRunner
 
 # A non-interactive backend is mandatory before pyplot is imported anywhere,
@@ -263,6 +263,45 @@ class CliTestCase(unittest.TestCase):
             result = self.runner.invoke(cli, ['plot', str(self.graph_copy), 'spatial',
                                               '-t', '999'])
         self.assertEqual(result.exit_code, 0, result.output)
+
+    def test_simulate_correlations_names_the_sequence_after_the_output(self):
+        """The simulated sequence is named after the output file, without its extension."""
+        for output_name in ('ctrl_S1', 'ctrl_S1.npz'):
+            with self.subTest(output=output_name):
+                output = self.work_dir / output_name
+                result = self.runner.invoke(cli, ['graph', 'simulate', '-o', str(output),
+                                                  'correlations', str(self.graph_copy)])
+                self.assertEqual(result.exit_code, 0, result.output)
+                with np.load(self.work_dir / 'ctrl_S1.npz') as matrices:
+                    self.assertEqual(list(matrices.keys()), ['ctrl_S1'])
+
+    def test_build_keeps_one_graph_per_simulated_sequence(self):
+        """Sequences simulated into several files are built into as many graphs."""
+        inputs = []
+        for name in ('ctrl_S1', 'exp_S2'):
+            output = self.work_dir / name
+            result = self.runner.invoke(cli, ['graph', 'simulate', '-o', str(output),
+                                              'correlations', str(self.graph_copy)])
+            self.assertEqual(result.exit_code, 0, result.output)
+            inputs.append(str(output.with_suffix('.npz')))
+
+        dataset = self.work_dir / 'dataset.zip'
+        result = self.runner.invoke(cli, ['graph', 'build', '-o', str(dataset),
+                                          str(self.areas_path), *inputs])
+        self.assertEqual(result.exit_code, 0, result.output)
+        with zipfile.ZipFile(dataset) as archive:
+            self.assertIn('ctrl_S1.json', archive.namelist())
+            self.assertIn('exp_S2.json', archive.namelist())
+
+    def test_build_warns_about_sequences_with_the_same_name(self):
+        """A sequence replacing another one of the same name is reported."""
+        duplicate = self.work_dir / 'duplicate.npz'
+        shutil.copy(self.matrices_path, duplicate)
+        result = self.runner.invoke(cli, ['graph', 'build', '-o', str(self.work_dir / 'out.zip'),
+                                          str(self.areas_path), str(self.matrices_path), str(duplicate)])
+        self.assertEqual(result.exit_code, 0, result.output)
+        # rich may style the message, depending on the terminal the tests run in
+        self.assertIn("sequence 'subject1'", unstyle(result.stderr))
 
     def test_simulate_pattern_writes_a_loadable_pattern(self):
         """A pattern description is turned into an archive holding one graph."""

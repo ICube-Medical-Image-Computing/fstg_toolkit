@@ -234,6 +234,9 @@ def build(areas_description_path: Path, correlation_matrices_path: Tuple[Path], 
             matrices = {}
             for cm in correlation_matrices_path:
                 for name, matrix in __read_load_np(cm):
+                    if name in matrices:
+                        error_console.print(f"Warning: sequence '{name}' from '{cm.name}' "
+                                            f"replaces a previous sequence with the same name.")
                     matrices[name] = matrix
                 console.print(f"- red '{cm.name}'")
         console.print(f"Red {len(correlation_matrices_path)} files.")
@@ -707,11 +710,16 @@ def sequence(ctx: click.core.Context, patterns: Tuple[Path], sequence_descriptio
               help="The correlation threshold when building graph from matrices.")
 @click.pass_context
 def correlations(ctx: click.core.Context, graph_path: Path, threshold: float):
-    """Simulate correlations matrices from a spatio-temporal graph."""
+    """Simulate correlations matrices from a spatio-temporal graph.
+
+    The sequence of matrices is saved under the name of the output file (without its
+    '.npz' extension), which is the name the command 'build' gives to its graph.
+    """
     graph = __load_graph(graph_path)
     simulator = CorrelationMatrixSequenceSimulator(graph, threshold=threshold)
     matrices = simulator.simulate()
-    np.savez_compressed(ctx.obj, simulated=matrices)
+    name = Path(ctx.obj).name.removesuffix('.npz')
+    np.savez_compressed(ctx.obj, **{name: matrices})
 
 
 ## showing ####################################################################
