@@ -46,7 +46,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # 5. Setup the permissionsgp
-RUN mkdir data_preprocessed_batch && chmod 1777 data_preprocessed_batch
+RUN mkdir -p data_preprocessed_batch && chmod 1777 data_preprocessed_batch
 
 ## select either "t" or "st" 
 CMD ["python", "batch_process.py", "t"]

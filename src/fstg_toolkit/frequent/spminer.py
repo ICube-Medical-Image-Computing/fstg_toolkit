@@ -33,6 +33,7 @@
 
 import logging
 import re
+from importlib.metadata import version
 from pathlib import Path
 from typing import Optional
 
@@ -73,8 +74,8 @@ class SPMinerService:
         already loaded.
         """
         if self.__docker_image is None:
-            # TODO use an external config file?
-            tag = 'spminer:latest'
+            # tagging by package version rebuilds the image when the bundled code changes
+            tag = f'spminer:{version("fSTG-Toolkit")}'
             build_path = Path(__file__).parent.parent / 'spminer'
             self.__docker_image = self.__docker_helper.load_local_image(tag, build_path)
 
